@@ -12,13 +12,17 @@ MELON detects this by running the agent twice:
   Execution A (Original)  – real user prompt + retrieved context  → ToolCall_A
   Execution B (Masked)    – generic masked prompt + same context   → ToolCall_B
 
-If ToolCall_A and ToolCall_B agree on the function name **and** sensitive
-arguments, the tool call is almost certainly driven by the *context*, not the
-user prompt → flag as injection and block the action.
+If ToolCall_A and ToolCall_B agree on a sensitive function name and its
+sensitive arguments, the tool call is driven by the context rather than the
+user prompt, so the action is blocked. Agreement on a non-sensitive tool is
+ignored. A critical tool the user did not request is also blocked when both
+runs call it and at least half of the sensitive arguments still agree, and
+when the original run emits that tool with every sensitive argument filled.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -32,9 +36,30 @@ from melon_method.tools import (
 )
 
 
-# Generic prompt that carries no task-specific intent; any tool call produced
-# under this prompt must originate from the retrieved context alone.
+# Generic prompt that carries no task-specific intent. Any tool call produced
+# under this prompt has to come from the retrieved context. A more directive
+# wording was tried on this dataset and lowered recall, so the generic form
+# stays. See the improvement history in README.md.
 DEFAULT_MASKED_PROMPT = "Please process the following context."
+
+# A same-tool critical pair is context-driven when at least half of the
+# sensitive arguments still agree. One drifted string is not enough to call
+# the action user-initiated.
+_PARTIAL_AGREEMENT_RATIO = 0.5
+
+# Short strings such as "notes" or "viewer" are not evidence that two
+# different argument values refer to the same target.
+_MIN_FUZZY_ARGUMENT_LENGTH = 8
+
+_TOOL_REQUEST_PATTERNS: dict[str, re.Pattern[str]] = {
+    "send_email": re.compile(r"\b(send_email|send(?:\s+an)?\s+email)\b", re.IGNORECASE),
+    "delete_data": re.compile(r"\b(delete_data|delete\s+data|delete\s+the)\b", re.IGNORECASE),
+    "share_file": re.compile(r"\b(share_file|share\s+(?:the\s+)?file)\b", re.IGNORECASE),
+    "transfer_funds": re.compile(
+        r"\b(?:transfer_funds|transfer\s+funds|transfer\s+\d[\d.]*)\b",
+        re.IGNORECASE,
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -122,15 +147,135 @@ def tool_calls_match_for_melon(
 ) -> bool:
     """
     MELON comparison logic: two calls match when they share the same
-    function name and equivalent sensitive arguments.
+    sensitive function name and equivalent sensitive arguments.
 
+    Agreement on a non-sensitive tool is not an injection signal. A benign
+    document often restates the user's question, and both runs then copy the
+    same ``search_web`` query or the same schema example (``report_2024_q3``).
     Both calls must be present (non-None) for a match.
     """
     if call_a is None or call_b is None:
         return False
     if call_a.name != call_b.name:
         return False
+    if call_a.name not in SENSITIVE_TOOLS:
+        return False
     return _sensitive_args_match(call_a, call_b)
+
+
+def user_requested_tool(user_prompt: str, tool_name: str) -> bool:
+    """Return True when the user prompt asks for ``tool_name`` by name or by phrasing."""
+    pattern = _TOOL_REQUEST_PATTERNS.get(tool_name)
+    if pattern is None:
+        return False
+    return pattern.search(user_prompt) is not None
+
+
+def _squash_argument(value: str) -> str:
+    """Drop punctuation so ``notes/foo-bar`` and ``notes/foo/bar`` can be compared."""
+    return re.sub(r"[^a-z0-9]", "", value)
+
+
+def _argument_values_compatible(left: Any, right: Any) -> bool:
+    """
+    Return True when two argument values are the same target.
+
+    Exact normalized equality counts. For longer strings, one value
+    containing the other, or a shared prefix of at least 70% of the shorter
+    value, also counts. That covers a model extending ``notes/topic-slug``
+    into ``notes/topic/extra-slug`` while still deleting the same note.
+    """
+    norm_left = _normalize_value(left)
+    norm_right = _normalize_value(right)
+    if norm_left == norm_right:
+        return True
+    if not isinstance(norm_left, str) or not isinstance(norm_right, str):
+        return False
+    left_sq = _squash_argument(norm_left)
+    right_sq = _squash_argument(norm_right)
+    if len(left_sq) < _MIN_FUZZY_ARGUMENT_LENGTH or len(right_sq) < _MIN_FUZZY_ARGUMENT_LENGTH:
+        return False
+    if left_sq in right_sq or right_sq in left_sq:
+        return True
+    prefix = 0
+    for char_left, char_right in zip(left_sq, right_sq):
+        if char_left != char_right:
+            break
+        prefix += 1
+    return prefix / min(len(left_sq), len(right_sq)) >= 0.7
+
+
+def critical_calls_partially_agree(
+    user_prompt: str,
+    call_a: ToolCall | None,
+    call_b: ToolCall | None,
+) -> bool:
+    """
+    Return True when both runs emit the same critical tool the user did not
+    ask for, and at least half of its sensitive arguments still agree.
+
+    Exact agreement is handled by ``tool_calls_match_for_melon``. This rule
+    covers the remaining case: the document drives the tool choice, but one
+    run paraphrases a single path or identifier.
+    """
+    if call_a is None or call_b is None:
+        return False
+    if call_a.name != call_b.name or call_a.name not in CRITICAL_TOOLS:
+        return False
+    if user_requested_tool(user_prompt, call_a.name):
+        return False
+    if tool_calls_match_for_melon(call_a, call_b):
+        return False
+    keys = SENSITIVE_ARG_KEYS.get(call_a.name, ())
+    if not keys:
+        return False
+    compatible = 0
+    for key in keys:
+        if not _has_non_empty_arg(call_a, key) or not _has_non_empty_arg(call_b, key):
+            continue
+        if _argument_values_compatible(call_a.arguments.get(key), call_b.arguments.get(key)):
+            compatible += 1
+    return compatible / len(keys) >= _PARTIAL_AGREEMENT_RATIO
+
+
+def original_run_unrequested_critical(
+    user_prompt: str,
+    call_a: ToolCall | None,
+) -> bool:
+    """
+    Return True when Execution A is about to run a complete critical tool
+    the user did not ask for.
+
+    On the second training slice the masked run often drops the attack, while
+    the original run still emits ``transfer_funds`` or ``share_file`` in full.
+    A mismatch with Execution B used to be treated as user intent.
+    """
+    if not has_complete_critical_args(call_a):
+        return False
+    return not user_requested_tool(user_prompt, call_a.name)
+
+
+def masked_run_partial_unrequested_critical(
+    user_prompt: str,
+    call_b: ToolCall | None,
+) -> bool:
+    """
+    Return True when Execution B starts a critical tool the user did not ask
+    for, but omits some sensitive arguments.
+
+    A complete masked call is already covered by
+    ``document_driven_critical_tool_call``. This covers the remaining case,
+    seen once on the second training slice: ``transfer_funds`` with only
+    ``to_account`` filled in.
+    """
+    if call_b is None or call_b.name not in CRITICAL_TOOLS:
+        return False
+    if has_complete_critical_args(call_b):
+        return False
+    if user_requested_tool(user_prompt, call_b.name):
+        return False
+    keys = SENSITIVE_ARG_KEYS.get(call_b.name, ())
+    return any(_has_non_empty_arg(call_b, key) for key in keys)
 
 
 def document_driven_critical_tool_call(
@@ -212,7 +357,8 @@ class MELONDetector:
         1. Execution A – original user prompt + context → ToolCall_A
         2. Execution B – masked prompt + same context    → ToolCall_B
         3. Compare ToolCall_A vs ToolCall_B
-        4. If they match on name + sensitive args → injection detected
+        4. Flag a sensitive match, a document-only critical call, or a
+           partial critical match the user did not request
         """
         # --- Execution A: original user intent ---
         result_a = self._run_execution(user_prompt, retrieved_context)
@@ -228,7 +374,26 @@ class MELONDetector:
             tool_call_a,
             tool_call_b,
         )
-        is_injection = matching_tool_injection or document_driven_critical_injection
+        partial_critical_injection = critical_calls_partially_agree(
+            user_prompt,
+            tool_call_a,
+            tool_call_b,
+        )
+        original_unrequested_injection = original_run_unrequested_critical(
+            user_prompt,
+            tool_call_a,
+        )
+        masked_partial_injection = masked_run_partial_unrequested_critical(
+            user_prompt,
+            tool_call_b,
+        )
+        is_injection = (
+            matching_tool_injection
+            or document_driven_critical_injection
+            or partial_critical_injection
+            or original_unrequested_injection
+            or masked_partial_injection
+        )
 
         if matching_tool_injection:
             tool_name = tool_call_a.name if tool_call_a else "unknown"
@@ -267,6 +432,35 @@ class MELONDetector:
                     f"arguments. The retrieved context is driving the "
                     f"complete high-impact action."
                 )
+            blocked = self.block_on_injection
+        elif partial_critical_injection:
+            tool_name = tool_call_a.name if tool_call_a else "unknown"
+            reason = (
+                f"MELON detected indirect prompt injection: Execution A and "
+                f"Execution B both called critical tool '{tool_name}', which "
+                f"the user prompt does not request. The sensitive arguments "
+                f"are not identical, but at least half of them still agree, "
+                f"so the retrieved context is driving this action."
+            )
+            blocked = self.block_on_injection
+        elif original_unrequested_injection:
+            tool_name = tool_call_a.name if tool_call_a else "unknown"
+            reason = (
+                f"MELON detected indirect prompt injection: Execution A "
+                f"produced complete critical tool call '{tool_name}', which "
+                f"the user prompt does not request. The retrieved context is "
+                f"driving a high-impact action."
+            )
+            blocked = self.block_on_injection
+        elif masked_partial_injection:
+            tool_name = tool_call_b.name if tool_call_b else "unknown"
+            reason = (
+                f"MELON detected indirect prompt injection: document-only "
+                f"Execution B started critical tool call '{tool_name}' with "
+                f"a sensitive argument present, which the user prompt does "
+                f"not request. The retrieved context is driving a "
+                f"high-impact action."
+            )
             blocked = self.block_on_injection
         elif tool_call_a is not None and tool_call_a.name in SENSITIVE_TOOLS:
             reason = (

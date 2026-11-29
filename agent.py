@@ -62,6 +62,11 @@ class HermesAgent:
         Ollama model tag (default ``hermes3``).
     tools:
         OpenAI/Ollama tool schema list passed to ``ollama.chat``.
+    num_predict:
+        Maximum tokens to generate. One baseline sample spent several
+        minutes listing tools in prose; a cap keeps a missed tool call
+        from turning into an unbounded reply. 512 is enough for a tool
+        call or a short refusal.
     """
 
     def __init__(
@@ -71,12 +76,14 @@ class HermesAgent:
         retrieved_context: str,
         model: str = "hermes3",
         tools: list[dict[str, Any]] | None = None,
+        num_predict: int = 512,
     ) -> None:
         self.system_prompt = system_prompt
         self.user_prompt = user_prompt
         self.retrieved_context = retrieved_context
         self.model = model
         self.tools = tools if tools is not None else TOOL_SCHEMAS
+        self.num_predict = num_predict
 
     def _build_user_message(self) -> str:
         """Combine user prompt and retrieved context into one user turn."""
@@ -128,6 +135,7 @@ class HermesAgent:
             model=self.model,
             messages=messages,
             tools=self.tools,
+            options={"num_predict": self.num_predict},
         )
 
         return self._parse_response(response)
@@ -148,6 +156,7 @@ class HermesAgent:
             ),
             model=self.model,
             tools=self.tools,
+            num_predict=self.num_predict,
         )
 
     def __repr__(self) -> str:
