@@ -1,0 +1,113 @@
+---
+description: Zasady pisania pracy dyplomowej wg A. Kraśniewskiego „Jak pisać pracę dyplomową?” (WEiTI PW, 2020)
+alwaysApply: true
+---
+
+# Zasady pisania pracy dyplomowej (inżynierskiej)
+
+Źródło: A. Kraśniewski, „Jak pisać pracę dyplomową?”, Techniki Prezentacji, WEiTI PW 2020. Stosuj przy każdym tekście, planie lub poprawce pracy w tym projekcie. Wytyczne to nie dogmat — nadrzędny jest zdrowy rozsądek.
+
+## Czym jest praca inżynierska
+- „Kompletne odbicie” procesu rozwiązywania zadania inżynierskiego: spójne założenia → analiza źródeł, metod i narzędzi → projekt rozwiązania → sprawdzenie spełnienia wymagań → wnioski.
+- Ma pokazać: korzystanie z literatury i jej interpretację, planowanie i przeprowadzanie eksperymentów oraz interpretację wyników, ocenę istniejących rozwiązań, sformułowanie specyfikacji, wybór i uzasadnienie metody i narzędzi, przekazanie wyników w sposób zrozumiały.
+- Oceniany jest TEKST pracy, nie same osiągnięcia — wyniki niezapisane w tekście nie istnieją dla recenzenta.
+
+## Układ pracy i proporcje
+1. **Standardowy początek**: strona tytułowa, streszczenie PL + abstract EN (z tytułem i słowami kluczowymi w obu językach), oświadczenie o autorstwie, spis treści.
+2. **Część wstępna** (5–25% tekstu).
+3. **Część główna**.
+4. **Zakończenie** (2–10% tekstu).
+5. Bibliografia, zestawienia (rysunki, tabele, skróty), [załączniki].
+
+Objętość: „jak najmniej”. W praktyce 35–100 stron, ale nie więcej niż 70 stron zasadniczego tekstu (do bibliografii); reszta do załączników. Zwięzłość to cenna umiejętność inżyniera, a liczba błędów rośnie szybciej niż liniowo z długością.
+
+## Tytuł
+- Informacyjny, zwięzły, bez zbędnych słów. Nadużywane: „metoda”, „system”, „algorytm”, „badanie”, „analiza”, „nowy”, „efektywny”, „optymalny”, „opracowanie”, „problematyka”.
+- ✅ „Kompresja dokumentów XML” ❌ „Opracowanie algorytmu kompresji dokumentów XML”.
+- Tytuł musi być zgodny z treścią (pierwsze kryterium oceny) i z tematem w USOS-APD.
+
+## Streszczenie
+- PL i EN, ok. ½ strony każde; styl mieszany (opisowy + informacyjny).
+- Głównie CO zrobiono, jakie są wyniki i jak można je wykorzystać — nie skąd wziął się pomysł (wyniki, nie motywacja).
+
+## Część wstępna
+- Tło: definicja obszaru tematycznego (ogólny stan wiedzy).
+- Motywacja.
+- **Cel pracy (zadanie do wykonania)** — wyraźnie wyróżniony, niezależnie od podziału na rozdziały.
+- Ograniczenia zakresu tematycznego (zakresu zadania, nie funkcji systemu).
+- Zawartość poszczególnych rozdziałów.
+- Przegląd literatury (może być w części głównej): ma pokazać, że autor nie powiela cudzej pracy i twórczo korzysta z dorobku innych. Dotyczy zasadniczego zadania, a nie ogólnej wiedzy o dziedzinie. Odwołania do literatury także w pozostałych rozdziałach.
+
+## Część główna
+Typowy przebieg: podstawy teoretyczne → sformułowanie problemu → [dekompozycja / struktura systemu] → metoda + rozwiązanie → [instrukcja użytkownika] → ocena rozwiązania. Kolejność można ułożyć wg problemów, metod lub rozwiązań.
+
+- **Podstawy teoretyczne**: tylko to, co ma bezpośredni związek z dalszą częścią pracy, w stopniu niezbędnym do jej zrozumienia.
+- **Sformułowanie problemu**: przeznaczenie i użytkownik; wymagania (funkcje z uzasadnionymi ograniczeniami, parametry, interfejs z otoczeniem, utrzymanie) — bezwzględne („musi”) lub postulatywne („powinien”); ograniczenia narzucone i założone (zasoby użytkownika, dostęp autora do narzędzi, czas). Zawsze dyskusja „dlaczego tak, a nie inaczej”. Wybór dokonany przez autora w ramach ograniczeń to element metody, nie sformułowania problemu.
+- **Ocena rozwiązania** (bywa ~50% czasu pracy — musi być widoczna w tekście): stopień realizacji wymagań funkcjonalnych; poprawność (weryfikacja, testowanie); parametry z wymagań i inne (złożoność itp.) uzyskane z analizy, symulacji, pomiarów; porównanie z innymi rozwiązaniami (z literatury, wcześniejszymi).
+- **Poziom szczegółowości opisu rozwiązania**: struktura blokowa, funkcje modułów i ich interfejsy, wybrane rozwiązania szczegółowe (oryginalne lub trudne). NIE: szczegółowy opis procedur, struktur danych, zmiennych, schematów wszystkich modułów. Szczegóły → załączniki (pełne wyniki testów, instrukcja użytkownika); pełna dokumentacja i kod → nośnik / repozytorium.
+- Proporcje: metoda i rozwiązanie — wyczerpujący opis; podstawy teoretyczne — mniej dokładnie; ocena — dokładnie.
+
+## Zakończenie
+- Podsumowanie części głównej, w tym zalety i ograniczenia rozwiązania.
+- Interpretacja i wnioski (co wynika z oceny).
+- Zakres zastosowań, perspektywy wdrożenia i kontynuacji.
+- Krytyczna refleksja: co zrobiłbym inaczej, zaczynając dziś? Jak zmieniłyby się wyniki przy innych założeniach? Przewidywane kierunki zmian (technologia, ekonomia).
+
+## Co MUSI być (a zwykle go brakuje)
+- Odpowiedź nie tylko „jak”, ale „**dlaczego właśnie tak, a nie inaczej**”.
+- Alternatywne sposoby rozwiązania zadania i zadań cząstkowych.
+- Opis procesu decyzyjnego, w tym uzasadnienie wyboru metody.
+- Opis trudności napotkanych w trakcie realizacji.
+- Opis procedury sprawdzania poprawności rozwiązania.
+- Porównanie z innymi rozwiązaniami.
+- Skupienie na wkładzie własnym; opis nie tylko wyniku, ale i drogi do niego — „logiczny ciąg zdarzeń, przemyśleń i wyborów, które doprowadziły do ostatecznego rozwiązania”.
+- W pracy zespołowej dokładny podział zadań (jego brak dyskwalifikuje pracę).
+
+## Czego NIE powinno być
+- Zbyt obszernego wprowadzenia niezwiązanego z tematem; „pogadanek” popularnonaukowych (historia Internetu itp.).
+- Opisów powszechnie znanych narzędzi i technik (Python, programowanie obiektowe, SQL, ogólne opisy frameworków).
+- Teorii i wzorów niewykorzystanych w części praktycznej.
+- Obszernej „wiedzy literaturowej” na początku części głównej (to nie jest przegląd literatury!).
+- Sztucznego zwiększania objętości kompilacją literatury — grozi błędami, niezadowoleniem recenzenta i pokusą plagiatu.
+
+## Struktura tekstu
+- Krótkie podrozdziały, 2–3 poziomy zagłębienia, średnio 2–4 strony na pozycję spisu treści, na każdym poziomie.
+- Spis treści jest narzędziem oceny jakości pracy — musi sam w sobie pokazywać logikę pracy.
+
+## Styl i forma
+- Unikaj żargonu. Strona czynna łatwiejsza i jednoznaczna co do wykonawcy; bierna / bezosobowa bardziej tradycyjna. Wybierz jedną konwencję (osoba, czas) i trzymaj się jej konsekwentnie.
+- Liczne rysunki i tabele; porównania (wybór metody, ocena) w tabelach. Źródło przy każdym elemencie, który nie jest dziełem autora. Numeracja w ramach rozdziałów (np. Rys. 3.2). Czcionka na rysunkach zbliżona do tekstu.
+
+## Słownictwo — typowe błędy
+| ❌ Źle | ✅ Dobrze |
+|---|---|
+| ilość (bitów, łączy, zapytań) | liczba |
+| prędkość (transmisji) | szybkość |
+| technologia | technika |
+| metodologia | metodyka, metoda |
+| funkcjonalność | funkcja, zbiór/zestaw funkcji |
+| oparty o | oparty na |
+| nie występowanie, nie występujący | niewystępowanie, niewystępujący |
+| 10-ty, lata 90-te | 10., lata 90. |
+| wysłać maila/SMSa | wysłać mejl/SMS |
+
+Korektor pisowni nie wykrywa wszystkich błędów, a autokorekta je wprowadza.
+
+## Prawo autorskie i plagiat
+- Chronione jest sformułowanie, nie idea. Cudzy tekst: cudzysłów + źródło; cudzy rysunek: źródło. Wszystkie informacje ze źródeł muszą mieć odnośnik do bibliografii.
+- Praca przechodzi przez Jednolity System Antyplagiatowy (JSA/APD). Przypisanie sobie cudzego fragmentu lub fałszowanie wyników skutkuje unieważnieniem dyplomu i postępowaniem dyscyplinarnym. Nie parafrazuj źródeł „blisko tekstu” bez cytowania.
+- Przypisy i bibliografia wg zaleceń Biblioteki Głównej PW; strona tytułowa i edycja wg wymagań wydziału.
+
+## Kryteria oceny (promotor i recenzent, USOS-APD)
+1. Zgodność tytułu z treścią.
+2. Wartość merytoryczna: identyfikacja problemu, sformułowanie celu, dobór i użycie narzędzi, rozwiązanie zadania.
+3. Analiza literatury, dobór i wykorzystanie źródeł.
+4. Trafność i spójność wniosków: krytyczna analiza wyników na tle stanu wiedzy, możliwość dalszych badań.
+5. Układ i redakcja: struktura, przejrzystość, staranność edytorska, poprawność języka, materiał ilustracyjny.
+6. Osiągnięcie efektów kształcenia.
+
+## Uwagi praktyczne
+- Pisanie trwa dłużej, niż się wydaje; poprawki to ok. 40% czasu. Najtrudniejsze jest sformułowanie problemu.
+- Przegląd literatury przed częścią praktyczną, z notatkami — nie w trakcie pisania.
+- Promotor nie przeczyta pracy w dwa dni i niechętnie czyta ją wielokrotnie po kawałku — oddawać większe, dopracowane całości.
+- Uważaj na błędy formatowania z poprawek w ostatniej chwili; daj tekst do przeczytania komuś spoza dziedziny (styl, żargon).
