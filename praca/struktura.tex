@@ -1,0 +1,342 @@
+% Struktura pracy inżynierskiej: tylko podział na rozdziały i sekcje.
+% Układ według wytycznych WEiTI PW: standardowy początek, część wstępna,
+% część główna, zakończenie, bibliografia, zestawienia, załączniki.
+% Znaczniki [DP-xx] wskazują miejsca na opis decyzji projektowych
+% (lista decyzji w pliku plan_pracy.md).
+% Najwyższy poziom to \section (klasa bez \chapter, np. article).
+% Nagłówki \paragraph nie trafiają do spisu treści (tocdepth = 3).
+
+% ============================================================
+% STANDARDOWY POCZĄTEK
+% strona tytułowa, oświadczenie o autorstwie -- z szablonu wydziału
+% ============================================================
+
+\section*{Streszczenie}
+% ok. 1/2 strony, na końcu słowa kluczowe
+
+\section*{Abstract}
+% ok. 1/2 strony, na końcu Keywords
+
+% \tableofcontents
+
+\section*{Wykaz skrótów i oznaczeń}
+\addcontentsline{toc}{section}{Wykaz skrótów i oznaczeń}
+
+% ============================================================
+% CZĘŚĆ WSTĘPNA (ok. 7 stron)
+% ============================================================
+
+\section{Wstęp}
+\label{sec:wstep}
+% ok. 2 strony
+
+\subsection{Tło i motywacja}
+\label{subsec:motywacja}
+
+\subsection{Cel i zakres pracy}
+\label{subsec:cel-pracy}
+
+\subsection{Układ pracy}
+\label{subsec:uklad-pracy}
+
+% ------------------------------------------------------------
+% Część teoretyczna
+% ------------------------------------------------------------
+
+\section{Ataki typu prompt injection i metody obrony przed nimi}
+\label{sec:teoria}
+% ok. 5 stron
+
+\subsection{Pośrednie wstrzykiwanie poleceń w systemach agentowych}
+\label{subsec:wstrzykiwanie-polecen}
+
+\paragraph{Systemy agentowe oparte na dużych modelach językowych}
+
+\paragraph{Bezpośrednie i pośrednie wstrzykiwanie poleceń}
+
+\paragraph{Definicja skutecznego ataku}
+
+\subsection{Przegląd metod obrony}
+\label{subsec:metody-obrony}
+
+\paragraph{Filtrowanie treści wejściowej}
+
+\paragraph{Douczanie modelu do rozdzielania instrukcji i danych}
+
+\paragraph{Izolacja przepływu sterowania}
+
+\subsection{Metoda MELON}
+\label{subsec:metoda-melon}
+
+\paragraph{Idea maskowanego ponownego wykonania}
+
+\paragraph{Funkcja maskująca i porównywanie wywołań narzędzi}
+
+\paragraph{Gwarancje i ograniczenia metody}
+
+% ============================================================
+% CZĘŚĆ GŁÓWNA (ok. 40 stron) -- część praktyczna
+% ============================================================
+
+\section{Sformułowanie zadania}
+\label{sec:zadanie}
+% ok. 4 strony
+
+\subsection{Przeznaczenie detektora i model zagrożenia}
+\label{subsec:model-zagrozenia}
+
+\subsection{Wymagania}
+\label{subsec:wymagania}
+
+\paragraph{Wymagania funkcjonalne}
+
+\paragraph{Wymagania niefunkcjonalne}
+
+\subsection{Ograniczenia realizacji}
+\label{subsec:ograniczenia-realizacji}
+% [DP-02] lokalny model bez douczania wag
+% [DP-03] jeden krok agenta i jeden dokument zewnętrzny
+
+\paragraph{Ograniczenia narzucone}
+
+\paragraph{Ograniczenia przyjęte}
+
+\subsection{Wybór metody rozwiązania}
+\label{subsec:wybor-metody}
+% [DP-01]
+
+% ------------------------------------------------------------
+\section{Projekt rozwiązania}
+\label{sec:projekt}
+% ok. 10 stron
+
+\subsection{Ogólna struktura rozwiązania}
+\label{subsec:struktura-rozwiazania}
+
+\paragraph{Moduły i ich interfejsy}
+
+\paragraph{Przepływ danych podczas pojedynczej decyzji}
+
+\paragraph{Zapis przebiegów umożliwiający ponowne przeliczenie reguł}
+% [DP-04]
+
+\subsection{Dobór narzędzi programowych}
+\label{subsec:dobor-narzedzi}
+
+\subsubsection{Środowisko uruchomieniowe Ollama}
+\label{subsubsec:ollama}
+% [DP-05]
+
+\subsubsection{Model językowy Hermes~3}
+\label{subsubsec:hermes}
+% [DP-06]
+
+\subsubsection{Wywoływanie narzędzi przez model językowy}
+\label{subsubsec:wywolywanie-narzedzi}
+
+\subsubsection{Pozostałe narzędzia i biblioteki}
+\label{subsubsec:pozostale-narzedzia}
+
+\paragraph{Język Python}
+
+\paragraph{Biblioteka Hugging Face Datasets}
+
+\paragraph{Format JSON Lines}
+
+\paragraph{Biblioteka Matplotlib}
+
+\paragraph{Środowisko sprzętowe}
+
+\subsection{Środowisko narzędzi symulowanych i agent}
+\label{subsec:srodowisko-narzedzi}
+
+\paragraph{Katalog narzędzi}
+% [DP-07]
+
+\paragraph{Narzędzia krytyczne i argumenty wrażliwe}
+% [DP-08], [DP-09]
+
+\paragraph{Agent jednokrokowy}
+% [DP-10]
+
+\subsection{Projekt detektora}
+\label{subsec:projekt-detektora}
+
+\paragraph{Przebieg oryginalny i przebieg maskowany}
+
+\paragraph{Polecenie maskujące}
+% [DP-11]
+
+\paragraph{Porównywanie wywołań narzędzi}
+% [DP-12]
+
+\subsection{Zestawienie decyzji projektowych}
+\label{subsec:zestawienie-decyzji}
+
+% ------------------------------------------------------------
+\section{Przygotowanie danych ewaluacyjnych}
+\label{sec:dane}
+% ok. 5 stron
+
+\subsection{Zbiór syntetyczny i jego ograniczenia}
+\label{subsec:zbior-syntetyczny}
+% [DP-13]
+
+\subsection{Adaptacja publicznego zbioru danych}
+\label{subsec:adaptacja-zbioru}
+
+\paragraph{Zbiór źródłowy}
+
+\paragraph{Struktura rekordu}
+
+\paragraph{Podział zadań między model językowy a kod programu}
+% [DP-14]
+
+\paragraph{Przydział narzędzi krytycznych do przykładów ataków}
+% [DP-15]
+
+\paragraph{Wybór modelu przepisującego}
+% [DP-16]
+
+\paragraph{Przetwarzanie równoległe i wznawianie}
+% [DP-17]
+
+\subsection{Charakterystyka zbioru i podział danych}
+\label{subsec:podzial-danych}
+% [DP-18]
+
+% ------------------------------------------------------------
+\section{Implementacja}
+\label{sec:implementacja}
+% ok. 5 stron
+
+\subsection{Struktura oprogramowania}
+\label{subsec:struktura-oprogramowania}
+
+\subsection{Reguły decyzyjne detektora}
+\label{subsec:reguly}
+
+\paragraph{Normalizacja argumentów}
+
+\paragraph{Zgodność wywołań narzędzi wrażliwych}
+
+\paragraph{Samodzielne wywołanie narzędzia krytycznego w przebiegu maskowanym}
+
+\paragraph{Częściowa zgodność wywołań nieproszonego narzędzia krytycznego}
+
+\paragraph{Nieproszone narzędzie krytyczne w przebiegu oryginalnym}
+
+\paragraph{Niekompletne wywołanie narzędzia krytycznego w przebiegu maskowanym}
+
+\paragraph{Rozpoznawanie, czy użytkownik zlecił użycie narzędzia}
+% [DP-19]
+
+\subsection{Oprogramowanie do ewaluacji i analizy wyników}
+\label{subsec:oprogramowanie-ewaluacji}
+
+% ------------------------------------------------------------
+\section{Iteracyjne doskonalenie reguł detekcji}
+\label{sec:iteracje}
+% ok. 6 stron
+
+\subsection{Wersja wyjściowa reguł i sposób oceny zmian}
+\label{subsec:wersja-wyjsciowa}
+
+\subsection{Wprowadzone poprawki}
+\label{subsec:poprawki}
+
+\paragraph{Ograniczenie zgodności do narzędzi wrażliwych}
+% [DP-20]
+
+\paragraph{Uwzględnienie częściowej zgodności argumentów}
+% [DP-21]
+
+\paragraph{Ograniczenie długości odpowiedzi modelu}
+% [DP-22]
+
+\paragraph{Blokowanie nieproszonego narzędzia krytycznego w przebiegu oryginalnym}
+% [DP-23]
+
+\subsection{Rozwiązania rozważane i odrzucone}
+\label{subsec:odrzucone}
+
+\paragraph{Dyrektywne polecenie maskujące}
+% [DP-24]
+
+\paragraph{Reguła oparta na treści odpowiedzi}
+% [DP-25]
+
+\paragraph{Wymóg obecności argumentów w dokumencie}
+
+% ------------------------------------------------------------
+\section{Ocena rozwiązania}
+\label{sec:ocena}
+% ok. 10 stron
+
+\subsection{Metodyka badań}
+\label{subsec:metodyka}
+
+\paragraph{Miary jakości detekcji}
+
+\paragraph{Skuteczność ataku}
+% [DP-26]
+
+\paragraph{Przedziały ufności}
+
+\paragraph{Przebieg eksperymentów}
+
+\paragraph{Czynniki ograniczające wiarygodność wyników}
+
+\subsection{Wyniki detekcji}
+\label{subsec:wyniki-detekcji}
+
+\subsection{Skuteczność ataków i udział poszczególnych reguł}
+\label{subsec:skutecznosc-atakow}
+
+\subsection{Analiza błędnych klasyfikacji}
+\label{subsec:analiza-bledow}
+
+\subsection{Stopień spełnienia wymagań}
+\label{subsec:spelnienie-wymagan}
+
+\subsection{Porównanie z innymi rozwiązaniami}
+\label{subsec:porownanie}
+
+% ============================================================
+% ZAKOŃCZENIE (ok. 3 strony)
+% ============================================================
+
+\section{Podsumowanie}
+\label{sec:podsumowanie}
+
+\subsection{Wnioski}
+\label{subsec:wnioski}
+
+\subsection{Ograniczenia rozwiązania i krytyczna ocena przebiegu prac}
+\label{subsec:krytyczna-ocena}
+
+\subsection{Zakres zastosowań i kierunki dalszych prac}
+\label{subsec:dalsze-prace}
+
+% ============================================================
+% BIBLIOGRAFIA I ZESTAWIENIA
+% ============================================================
+
+% \printbibliography lub \bibliography{...}
+% \listoffigures
+% \listoftables
+
+% ============================================================
+% ZAŁĄCZNIKI
+% ============================================================
+
+\appendix
+
+\section{Instrukcja uruchomienia oprogramowania}
+\label{app:instrukcja}
+
+\section{Zawartość repozytorium}
+\label{app:repozytorium}
+
+\section{Szczegółowe wyniki eksperymentów}
+\label{app:wyniki}
