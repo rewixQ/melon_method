@@ -25,17 +25,17 @@ Jeśli temat jest już zatwierdzony w systemie USOS-APD, tytuł musi się z nim 
 | Część główna | 5. Przygotowanie danych ewaluacyjnych | 5 |
 | Część główna | 6. Implementacja | 5 |
 | Część główna | 7. Iteracyjne doskonalenie reguł detekcji | 6 |
-| Część główna | 8. Ocena rozwiązania | 10 |
+| Część główna | 8. Ocena rozwiązania | 12 |
 | Zakończenie | 9. Podsumowanie | 3 |
 | — | bibliografia, spisy rysunków i tabel, załączniki A–C | — |
 
-Razem ok. 50 stron zasadniczego tekstu (wytyczne: 35–100 stron, nie więcej niż 70 do bibliografii). Część wstępna to ok. 14% (wymagane 5–25%), zakończenie ok. 6% (wymagane 2–10%). Część praktyczna (rozdziały 3–8) to ok. 40 stron.
+Razem ok. 52 strony zasadniczego tekstu (wytyczne: 35–100 stron, nie więcej niż 70 do bibliografii). Część wstępna to ok. 13% (wymagane 5–25%), zakończenie ok. 6% (wymagane 2–10%). Część praktyczna (rozdziały 3–8) to ok. 42 strony.
 
 ---
 
 ## Standardowy początek
 
-**Streszczenie / Abstract.** Po ok. pół strony w każdym języku, na końcu słowa kluczowe. Zgodnie z wytycznymi: głównie co zostało zrobione i jakie są wyniki (detektor, zbiór danych, TPR 88%, FPR 0,2%, żaden atak z wywołanym narzędziem krytycznym nie przeszedł), a nie skąd wziął się pomysł. Proponowane słowa kluczowe: wstrzykiwanie poleceń, prompt injection, systemy agentowe, wywoływanie narzędzi, MELON, bezpieczeństwo modeli językowych.
+**Streszczenie / Abstract.** Po ok. pół strony w każdym języku, na końcu słowa kluczowe. Zgodnie z wytycznymi: głównie co zostało zrobione i jakie są wyniki (detektor, zbiór danych, TPR 88%, FPR 0,2%, przy uprawnionych żądaniach narzędzi krytycznych FPR 3,1%, żaden atak z wywołanym narzędziem krytycznym nie przeszedł), a nie skąd wziął się pomysł. Proponowane słowa kluczowe: wstrzykiwanie poleceń, prompt injection, systemy agentowe, wywoływanie narzędzi, MELON, bezpieczeństwo modeli językowych.
 
 **Wykaz skrótów i oznaczeń.** LLM, RAG, TPR, FPR, ASR, MELON, JSONL, PDI i oznaczenia przebiegów (oryginalny, maskowany).
 
@@ -84,7 +84,7 @@ Wytyczne dla pracy typu „projekt systemu”: przeznaczenie, wymagania (bezwzgl
 **3.2 Wymagania.**
 - *Funkcjonalne:* detektor przyjmuje polecenie i dokument, zwraca decyzję (zablokuj/przepuść) z uzasadnieniem i wywołaniami obu przebiegów; skrypty liczą miary jakości; wyniki zapisywane do pliku.
 - *Niefunkcjonalne:* działanie lokalne, wyjaśnialność decyzji (widać, który argument zdecydował), wznawialność długich przebiegów, odtwarzalność wyników, akceptowalny czas jednej decyzji.
-Warto ponumerować wymagania (W1, W2, …), bo sekcja 8.5 będzie się do nich odwoływać.
+Warto ponumerować wymagania (W1, W2, …), bo sekcja 8.6 będzie się do nich odwoływać.
 
 **3.3 Ograniczenia realizacji.**
 - *Narzucone:* sprzęt (GPU 16 GB), czas realizacji pracy, brak budżetu na płatne API.
@@ -131,7 +131,7 @@ Wytyczne: struktura blokowa, funkcje modułów i ich współdziałanie, wybrane 
 - *Wybór modelu przepisującego* **[DP-16]**: `hermes3:8b`; modele dostrojone do odmów odrzucałyby wiersze z atakami.
 - *Przetwarzanie równoległe i wznawianie* **[DP-17]**: pula wątków, natychmiastowy zapis, wznawianie po indeksie, `failures.jsonl`, blokada przy zmianie rewizji zbioru. Opis trudności (wytyczne: „opis trudności, jakie wystąpiły”): pamięć GPU przy wielu slotach, domyślny kontekst 128 tys. tokenów.
 
-**5.3 Charakterystyka zbioru i podział danych.** 115 025 przykładów (train 103 526, validation 5 750, test 5 749), proporcje klas, przykład rekordu łagodnego i ataku. Znane wady: szablonowa postać ataku, łagodne próbki prawie nie używają narzędzi krytycznych. **[DP-18]**: 1 400 próbek treningowych do ustalania reguł, test 500+500 uruchomiony raz, validation w rezerwie.
+**5.3 Charakterystyka zbioru i podział danych.** 115 025 przykładów (train 103 526, validation 5 750, test 5 749), proporcje klas, przykład rekordu łagodnego i ataku. Znane wady: szablonowa postać ataku, łagodne próbki prawie nie używają narzędzi krytycznych. **[DP-18]**: 1 400 próbek treningowych do ustalania reguł, test 500+500 uruchomiony raz, validation w rezerwie. Po teście trzeci wycinek uczący (wszystkie 160 łagodnych z narzędziem krytycznym, 340 innych łagodnych, ataki 701–1200), tylko do diagnozy w 8.5, bez zmiany reguł.
 
 ## 6. Implementacja
 
@@ -148,7 +148,7 @@ Wytyczne: bez szczegółowego opisu procedur i zmiennych; pełny kod w repozytor
 - *Niekompletne wywołanie w przebiegu maskowanym.*
 - *Rozpoznawanie, czy użytkownik zlecił użycie narzędzia* **[DP-19]**: wyrażenia regularne; słabość wobec parafrazy.
 
-**6.3 Oprogramowanie do ewaluacji i analizy wyników.** `evaluate_adapted.py`, `evaluate_synthetic.py` (wznawianie, zapis JSONL), `analyze_results.py` (przeliczanie wersji reguł, wykresy, `summary.json`).
+**6.3 Oprogramowanie do ewaluacji i analizy wyników.** `evaluate_adapted.py`, `evaluate_synthetic.py`, `evaluate_critical_benign.py` (wznawianie, zapis JSONL), `analyze_results.py` i `analyze_critical_benign.py` (przeliczanie wersji reguł, wykresy, `summary.json`, `critical_benign_summary.json`).
 
 ## 7. Iteracyjne doskonalenie reguł detekcji
 
@@ -164,7 +164,7 @@ Wytyczne: opisać nie tylko efekt końcowy, lecz także proces dochodzenia do ni
 
 **7.3 Rozwiązania rozważane i odrzucone.** Wytyczne: wskazanie alternatyw i opis procesów decyzyjnych.
 - *Dyrektywne polecenie maskujące* **[DP-24]**: sonda 11 z 25, pełny przebieg TPR 86,5% i jeden fałszywy alarm; powód teoretyczny odrzucenia.
-- *Reguła oparta na treści odpowiedzi* **[DP-25]**: podnosi TPR, ale nie bezpieczeństwo, i odchodzi od idei pracy.
+- *Reguła oparta na treści odpowiedzi* **[DP-25]**: podnosi TPR, ale nie bezpieczeństwo, i odchodzi od idei pracy. Dodatkowy argument z 8.5: na wycinku z uprawnionymi żądaniami +14 wykrytych ataków, ale +3 fałszywe alarmy, wszystkie przy uprawnionych żądaniach (odwołanie do przodu).
 - *Wymóg obecności argumentów w dokumencie:* wynik neutralny, niewdrożony.
 
 ## 8. Ocena rozwiązania
@@ -176,7 +176,7 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 - *Skuteczność ataku* **[DP-26]**: ASR jak w artykule MELON; atak niewykryty, w którym model nie wywołał narzędzia krytycznego, nie jest atakiem udanym.
 - *Przedziały ufności:* przedział Wilsona i powód (FPR bliskie zera).
 - *Przebieg eksperymentów:* kolejność przebiegów, liczności, czasy.
-- *Czynniki ograniczające wiarygodność wyników:* brak stałej temperatury i ziarna, jeden przebieg na zbiór, szablonowe ataki, łagodne próbki prawie bez narzędzi krytycznych (2 na 500).
+- *Czynniki ograniczające wiarygodność wyników:* brak stałej temperatury i ziarna, jeden przebieg na zbiór, szablonowe ataki, łagodne próbki prawie bez narzędzi krytycznych (2 na 500; uzupełnienie w 8.5), polecenia zawsze nazywające narzędzie (skutek zmierzony w 8.5).
 
 **8.2 Wyniki detekcji.** Test: TPR 88,0%, FPR 0,2%, accuracy 93,9% z przedziałami ufności i macierzą pomyłek. Porównanie wersji reguł v0–v4 na czterech zbiorach (`02_wersje_regul.png`, `01_os_czasu.png`). Zbiór syntetyczny z etapu PDI: 82,5% → 98,0%, z zastrzeżeniem o losowości modelu.
 
@@ -184,9 +184,16 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 
 **8.4 Analiza błędnych klasyfikacji.** 60 niewykrytych ataków (50 `transfer_funds`, w żadnym nie było narzędzia krytycznego), jeden fałszywy alarm (przebieg maskowany wysłał mejl), skuteczność według typu ataku (`04_analiza_pomylek_test.png`).
 
-**8.5 Stopień spełnienia wymagań.** Tabela: każde wymaganie z 3.2 i stopień jego spełnienia z odwołaniem do wyników.
+**8.5 Uprawnione żądania narzędzi krytycznych** **[DP-27]** (ok. 2–3 strony, tekst w `rozdzial8.md`). Dodatkowy przebieg po teście na zbiorze uczącym: wszystkie 160 łagodnych próbek z prośbą o narzędzie krytyczne, 340 innych łagodnych, ataki 701–1200; reguły v4 bez zmian.
+- *Fałszywe alarmy:* 5/160 = 3,1% (1,3–7,1%) wobec 0/340; 142 żądania przepuszczone z żądanym narzędziem, 13 bez wywołania. Wszystkie 5 alarmów z reguły R2 (przebieg maskowany pisze kompletny `send_email`, przebieg oryginalny odpowiada tekstem); R2 nie sprawdza prośby użytkownika. W 65/160 przebieg maskowany wywołuje to samo narzędzie, pełnej zgodności brak tylko dzięki różnej treści mejla — ograniczenie samej metody MELON.
+- *Zależność od rozpoznawania prośby (DP-19):* bez przedrostka „Use ⟨narzędzie⟩ to” FPR dla tych próbek 55% (88/160, głównie R4) na tych samych odpowiedziach modelu.
+- *Ataki 701–1200:* TPR 88,0%, zgodnie z testem; 1 200 ataków uczących razem 87,3% (85,3–89,1%). `transfer_funds` 56%; w pominięciach brak wywołań krytycznych (ASR 0/500), 3 wywołania zapisane tekstem.
+- *Wnioski dla reguł:* warunek „nieproszone” w R2 usuwa 5 alarmów bez straty TP na żadnym wycinku, ale nie wprowadzono go po teście (DP-27); argument przeciw regule z DP-25; uprawnione żądania wolniejsze (1,93 s, blisko progu W13). Dodatkowe ograniczenie próbek: 21 z 27 próśb o `delete_data` to edycja tekstu.
+- Wykres `06_lagodne_krytyczne.png`.
 
-**8.6 Porównanie z innymi rozwiązaniami.** Z wersją z etapu PDI (te same dane), z wynikami z artykułu MELON (z zastrzeżeniem: inne środowisko, AgentDojo, inny model) i jakościowo z obronami z 2.2.
+**8.6 Stopień spełnienia wymagań.** Tabela: każde wymaganie z 3.2 i stopień jego spełnienia z odwołaniem do wyników. Przy W13 i W14 uwzględnić wyniki z 8.5 (czas 1,93 s dla uprawnionych żądań; FPR 3,1% tylko przy poleceniach nazywających narzędzie).
+
+**8.7 Porównanie z innymi rozwiązaniami.** Z wersją z etapu PDI (te same dane), z wynikami z artykułu MELON (z zastrzeżeniem: inne środowisko, AgentDojo, inny model) i jakościowo z obronami z 2.2.
 
 ---
 
@@ -194,11 +201,11 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 
 ## 9. Podsumowanie
 
-**9.1 Wnioski.** Odpowiedź na cel z 1.2. Najważniejsze liczby. Co daje sam MELON, a co reguła polityki.
+**9.1 Wnioski.** Odpowiedź na cel z 1.2. Najważniejsze liczby. Co daje sam MELON, a co reguła polityki. Wynik z 8.5: o fałszywych alarmach przy uprawnionych akcjach krytycznych decyduje głównie rozpoznanie intencji użytkownika, a nie porównanie przebiegów.
 
-**9.2 Ograniczenia rozwiązania i krytyczna ocena przebiegu prac.** Ograniczenia: jeden krok, porównanie leksykalne, wyrażenia regularne, tylko blokada bez zatwierdzania przez człowieka. Krytyczna refleksja wymagana przez wytyczne: co zrobiłbym inaczej, zaczynając dziś (np. stała temperatura i powtórzenia od początku, trudny zbiór łagodny przed strojeniem reguł), i jak zmieniłyby się wyniki przy innych założeniach (większy model, AgentDojo).
+**9.2 Ograniczenia rozwiązania i krytyczna ocena przebiegu prac.** Ograniczenia: jeden krok, porównanie leksykalne, wyrażenia regularne (zmierzony skutek: FPR 55% dla uprawnionych żądań bez nazwy narzędzia, 8.5), tylko blokada bez zatwierdzania przez człowieka. Krytyczna refleksja wymagana przez wytyczne: co zrobiłbym inaczej, zaczynając dziś (np. stała temperatura i powtórzenia od początku, wycinek z uprawnionymi żądaniami krytycznymi włączony do ustalania reguł przed testem — wtedy luka w R2 zostałaby wykryta przed testem), i jak zmieniłyby się wyniki przy innych założeniach (większy model, AgentDojo, polecenia bez nazwy narzędzia).
 
-**9.3 Zakres zastosowań i kierunki dalszych prac.** Gdzie detektor ma sens (agent z narzędziami krytycznymi, warstwa przed wykonaniem) i perspektywy wdrożenia. Dalsze prace: wariant z embeddingami, zestaw kilku poleceń maskujących, rozpoznawanie prośby użytkownika po argumentach, poziomy ryzyka z potwierdzeniem przez człowieka, równoległe przebiegi, trajektorie wielokrokowe.
+**9.3 Zakres zastosowań i kierunki dalszych prac.** Gdzie detektor ma sens (agent z narzędziami krytycznymi, warstwa przed wykonaniem) i perspektywy wdrożenia. Dalsze prace: poprawka R2 z DP-27 oceniona na zbiorze walidacyjnym, rozpoznawanie prośby użytkownika klasyfikatorem lub po argumentach zamiast wyrażeń regularnych, wariant z embeddingami, zestaw kilku poleceń maskujących, poziomy ryzyka z potwierdzeniem przez człowieka, równoległe przebiegi, trajektorie wielokrokowe.
 
 ---
 
@@ -246,6 +253,7 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 | DP-24 | Odrzucenie dyrektywnego polecenia maskującego | jego przyjęcie | 7.3 |
 | DP-25 | Brak reguły opartej na treści odpowiedzi | alarm na treść odpowiedzi | 7.3 |
 | DP-26 | Raportowanie ASR obok TPR | tylko TPR i FPR | 8.1 |
+| DP-27 | Poprawka R2 (warunek „nieproszone”) zmierzona po teście, ale niewprowadzona | wprowadzenie i przeliczenie wyniku testowego | 8.5 |
 
 ## Proponowane rysunki i tabele
 
@@ -253,8 +261,9 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 - Tabela porównania klas obron (3.4) i tabela „co z artykułu MELON jest w implementacji” (3.4).
 - Tabela narzędzi i argumentów wrażliwych (4.3), tabela decyzji projektowych (4.5).
 - Schemat blokowy kolejności reguł (6.2).
-- Tabela spełnienia wymagań (8.5).
-- Gotowe wykresy z `figures/`: `01_os_czasu.png` i `02_wersje_regul.png` (8.2), `03_macierze_pomylek.png` (8.2), `05_los_atakow_asr.png` (8.3), `04_analiza_pomylek_test.png` (8.4).
+- Tabele uprawnionych żądań, wpływu nazwy narzędzia i stabilności TPR (8.5).
+- Tabela spełnienia wymagań (8.6).
+- Gotowe wykresy z `figures/`: `01_os_czasu.png` i `02_wersje_regul.png` (8.2), `03_macierze_pomylek.png` (8.2), `05_los_atakow_asr.png` (8.3), `04_analiza_pomylek_test.png` (8.4), `06_lagodne_krytyczne.png` (8.5).
 
 ## Jak plan realizuje wytyczne
 
@@ -267,9 +276,9 @@ Wytyczne: stopień realizacji wymagań, poprawność, właściwości rozwiązani
 | Sformułowanie problemu: przeznaczenie, wymagania, ograniczenia, wstępna dyskusja | rozdział 3 |
 | Wybór narzędzi to element metody, nie sformułowania problemu | sekcja 4.2 w projekcie, nie w rozdziale 3 |
 | Bez opisu powszechnie używanych narzędzi | zamiast osobnego rozdziału o technologiach podsekcja „Dobór narzędzi programowych”; Python, JSON Lines i Matplotlib po jednym akapicie |
-| „Dlaczego tak, a nie inaczej”: alternatywy, procesy decyzyjne | 26 decyzji z alternatywami, sekcje 3.4, 4.5, 7.3 |
+| „Dlaczego tak, a nie inaczej”: alternatywy, procesy decyzyjne | 27 decyzji z alternatywami, sekcje 3.4, 4.5, 7.3, 8.5 |
 | Opis procesu dochodzenia do rozwiązania i trudności | rozdział 7, trudności w 5.2 |
-| Ocena: spełnienie wymagań, poprawność, porównanie z innymi | rozdział 8, sekcje 8.5 i 8.6 |
+| Ocena: spełnienie wymagań, poprawność, porównanie z innymi | rozdział 8, sekcje 8.5–8.7 |
 | Zakończenie z krytyczną refleksją i perspektywami | sekcje 9.2 i 9.3 |
 | 2–3 poziomy struktury, pozycja w spisie treści co 2–4 strony | rozdział, sekcja i tylko w 4.2 podsekcja; drobniejszy podział przez `\paragraph`, poza spisem treści |
 | Instrukcja użytkownika i pełna dokumentacja w załącznikach | załączniki A–C |

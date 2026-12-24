@@ -110,6 +110,14 @@ def evaluate_slice(
     skip_per_class: int = 0,
 ) -> EvalMetrics:
     samples = load_slice(dataset_path, per_class, skip_per_class)
+    return evaluate_samples(samples, output_path, model)
+
+
+def evaluate_samples(
+    samples: list[dict[str, Any]],
+    output_path: Path,
+    model: str,
+) -> EvalMetrics:
     done = load_done(output_path)
     pending = [sample for sample in samples if sample["name"] not in done]
     detector = MELONDetector(model=model)

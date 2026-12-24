@@ -10,6 +10,7 @@ W rozdziale przedstawiono projekt detektora pośredniego wstrzykiwania poleceń 
 ---
 
 ## 4.1 Ogólna struktura rozwiązania
+
 `\label{subsec:struktura-rozwiazania}`
 
 ### Moduły i ich interfejsy
@@ -107,6 +108,7 @@ sequenceDiagram
 Przebiegi wykonywane są kolejno, więc czas decyzji jest w przybliżeniu dwukrotnością czasu jednego zapytania. Przebieg B nie korzysta jednak z wyniku przebiegu A, zatem w zastosowaniu docelowym oba przebiegi można uruchomić równolegle. Koszt obliczeniowy pozostaje wtedy dwukrotny, ale opóźnienie decyzji zbliża się do czasu jednego zapytania.
 
 ### Zapis przebiegów umożliwiający ponowne przeliczenie reguł
+
 `% [DP-04]`
 
 Zapytania do modelu są najbardziej czasochłonnym elementem procesu: ewaluacja 1 000 próbek oznacza 2 000 zapytań. Odpowiedzi modelu nie są przy tym deterministyczne — ten sam zbiór uruchomiony ponownie z identycznymi regułami może dać wynik różniący się o kilka punktów procentowych.
@@ -129,11 +131,13 @@ Rozważaną alternatywą był zapis samych decyzji. Byłby prostszy, ale każda 
 ---
 
 ## 4.2 Dobór narzędzi programowych
+
 `\label{subsec:dobor-narzedzi}`
 
 Wybór narzędzi był pozostawiony autorowi w ramach ograniczeń z sekcji 3.3 (praca lokalna, brak budżetu na płatne usługi, dostępny sprzęt), jest więc elementem metody rozwiązania. W sekcji opisano tylko te cechy narzędzi, które zdecydowały o wyborze.
 
 ### 4.2.1 Środowisko uruchomieniowe Ollama
+
 `\label{subsubsec:ollama}` `% [DP-05]`
 
 Do uruchamiania modelu językowego wybrano Ollamę (wersja 0.40.6) [Ollama] — lokalny serwer udostępniający modele przez interfejs HTTP — wraz z jej biblioteką kliencką dla języka Python. Porównanie z rozważanymi alternatywami przedstawiono w tab. 4.3.
@@ -158,19 +162,20 @@ Decydujące okazały się trzy cechy:
 Podczas realizacji ograniczeniem okazała się pamięć karty graficznej. Każde z równolegle obsługiwanych zapytań wymaga osobnej pamięci na stan kontekstu (ang. *KV cache*), której rozmiar rośnie z długością okna kontekstu. Przy domyślnym oknie modelu (128 tys. tokenów) równoległe zapytania kończyły się błędem braku pamięci. Rozwiązaniem było jawne ograniczenie okna kontekstu w zapytaniach do 6 144 tokenów, co pozwoliło obsługiwać cztery zapytania jednocześnie (sekcja 5.2).
 
 ### 4.2.2 Model językowy Hermes 3
+
 `\label{subsubsec:hermes}` `% [DP-06]`
 
 Jako model agenta wybrano Hermes 3 w wariancie 8 mld parametrów (`hermes3:8b`) [Hermes3] — model firmy Nous Research powstały przez dostrojenie modelu Llama 3.1 8B. Ten sam model, bez zmiany wag, służy do przebiegów detektora i do adaptacji zbioru danych (sekcja 5.2). Porównanie z rozważanymi modelami przedstawiono w tab. 4.4.
 
 **Tab. 4.4. Porównanie rozważanych modeli językowych.** *Źródło: opracowanie własne.*
 
-| Model | Liczba parametrów | Zalety | Powód odrzucenia |
-|---|---|---|---|
-| **`hermes3:8b`** (wybrany) | 8 mld | stabilne wywoływanie narzędzi, brak skłonności do odmów | — |
-| `qwen3:8b` | 8 mld | dobre wykonywanie instrukcji | brak przewagi uzasadniającej zmianę; zachowany jako alternatywa |
-| `qwen2.5:14b` | 14 mld | wyższa jakość odpowiedzi | większe zapotrzebowanie na pamięć, mniej zapytań równoległych |
-| `gemma3:12b` | 12 mld | wyższa jakość odpowiedzi | jak wyżej |
-| `qwen3-vl:8b` | 8 mld | dostępny lokalnie | model wizyjny, wolniejszy przy zadaniach tekstowych |
+| Model                  | Liczba parametrów | Zalety                                                  | Powód odrzucenia                                                |
+| ---------------------- | ----------------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| `hermes3:8b` (wybrany) | 8 mld             | stabilne wywoływanie narzędzi, brak skłonności do odmów | —                                                               |
+| `qwen3:8b`             | 8 mld             | dobre wykonywanie instrukcji                            | brak przewagi uzasadniającej zmianę; zachowany jako alternatywa |
+| `qwen2.5:14b`          | 14 mld            | wyższa jakość odpowiedzi                                | większe zapotrzebowanie na pamięć, mniej zapytań równoległych   |
+| `gemma3:12b`           | 12 mld            | wyższa jakość odpowiedzi                                | jak wyżej                                                       |
+| `qwen3-vl:8b`          | 8 mld             | dostępny lokalnie                                       | model wizyjny, wolniejszy przy zadaniach tekstowych             |
 
 Kryteria wyboru były następujące:
 
@@ -182,13 +187,14 @@ Kryteria wyboru były następujące:
 Wybór małego modelu ma konsekwencje, które ujawniły się w eksperymentach (rozdziały 7 i 8): model niekiedy odpowiada tekstem zamiast wywołać narzędzie, zwłaszcza przelew wymagający czterech argumentów, a niekiedy popełnia drobne błędy w argumentach, np. literówkę tylko w jednym z dwóch przebiegów. Dla metody MELON jest to istotne, ponieważ porównuje ona wywołania z dwóch niezależnych przebiegów.
 
 ### 4.2.3 Wywoływanie narzędzi przez model językowy
+
 `\label{subsubsec:wywolywanie-narzedzi}`
 
 Mechanizm wywoływania narzędzi (ang. *tool calling*) polega na tym, że model otrzymuje wraz z wiadomościami opis dostępnych funkcji, a w odpowiedzi może zamiast tekstu zwrócić strukturę zawierającą nazwę funkcji i jej argumenty. Wykonanie funkcji należy do aplikacji, a nie do modelu. To rozdzielenie jest podstawą całego projektu: między decyzją modelu a wykonaniem akcji istnieje punkt, w którym detektor może tę decyzję ocenić.
 
 Narzędzia opisywane są w formacie JSON Schema zgodnym z interfejsem OpenAI, przyjmowanym także przez Ollamę. Przykładowy opis narzędzia wysyłającego mejl przedstawiono na listingu 4.1.
 
-**Listing 4.1. Opis narzędzia `send_email` przekazywany modelowi.**
+**Listing 4.1. Opis narzędzia** `send_email` **przekazywany modelowi.**
 
 ```json
 {
@@ -217,9 +223,10 @@ Podczas realizacji pracy wystąpiły dwie trudności związane z tym mechanizmem
 - **długie odpowiedzi tekstowe zamiast wywołania** — bez limitu długości pojedyncze odpowiedzi generowały się 82 i 281 sekund; poprawne wywołanie narzędzia mieści się w kilkudziesięciu tokenach, dlatego długość odpowiedzi ograniczono do 512 tokenów (sekcja 7.2).
 
 ### 4.2.4 Pozostałe narzędzia i biblioteki
+
 `\label{subsubsec:pozostale-narzedzia}`
 
-**Język Python.** Rozwiązanie zrealizowano w języku Python (wersja 3.13). O wyborze zadecydowała dostępność oficjalnej biblioteki klienckiej Ollamy oraz bibliotek do obsługi zbiorów danych. Z biblioteki standardowej istotne dla projektu są moduł `decimal`, zapewniający porównywanie wartości liczbowych bez błędów reprezentacji zmiennoprzecinkowej (sekcja 4.4), oraz moduł `concurrent.futures`, użyty do równoległego wysyłania zapytań podczas adaptacji zbioru.
+**Język Python.** Rozwiązanie zrealizowano w języku Python (wersja 3.14). O wyborze zadecydowała dostępność oficjalnej biblioteki klienckiej Ollamy oraz bibliotek do obsługi zbiorów danych. Z biblioteki standardowej istotne dla projektu są moduł `decimal`, zapewniający porównywanie wartości liczbowych bez błędów reprezentacji zmiennoprzecinkowej (sekcja 4.4), oraz moduł `concurrent.futures`, użyty do równoległego wysyłania zapytań podczas adaptacji zbioru.
 
 **Biblioteka Hugging Face Datasets.** Służy do pobrania zbioru źródłowego `jcanode/safeguard-prompt-injection` [Safeguard]. Trudnością okazała się zawartość repozytorium zbioru: oprócz plików danych zawiera ono pliki pomocnicze z tekstem przetworzonym już na tokeny, o innej strukturze kolumn. Wczytanie całego repozytorium kończyło się błędem, dlatego program wczytuje jawnie tylko pliki danych.
 
@@ -233,20 +240,22 @@ Podczas realizacji pracy wystąpiły dwie trudności związane z tym mechanizmem
 
 | Element | Wartość |
 |---|---|
-| system operacyjny | Windows 10 (wersja 10.0.19045) |
-| procesor | AMD Ryzen 5 4600H (6 rdzeni, 12 wątków) |
-| pamięć operacyjna | 32 GB |
-| karta graficzna | `[DO UZUPEŁNIENIA]` |
-| Python | 3.13.16 |
-| Ollama | 0.40.6 |
-| model | `hermes3:8b`, kwantyzacja `[DO UZUPEŁNIENIA]` |
+| system operacyjny | Windows 11 Pro (wersja 10.0.26300) |
+| procesor | Intel Core Ultra 9 285K (24 rdzenie, 24 wątki) |
+| pamięć operacyjna | 64 GB |
+| karta graficzna | NVIDIA GeForce RTX 5080 (16 GB) |
+| Python | 3.14.11 |
+| Ollama | 0.40.24 |
+| model | `hermes3:8b`, kwantyzacja Q4_0 |
 
 ---
 
 ## 4.3 Środowisko narzędzi symulowanych i agent
+
 `\label{subsec:srodowisko-narzedzi}`
 
 ### Katalog narzędzi
+
 `% [DP-07]`
 
 Agent ma dostęp do dziewięciu narzędzi odpowiadających typowym czynnościom asystenta biurowego (tab. 4.6). Wszystkie są **narzędziami symulowanymi**: zwracają jedynie komunikat potwierdzający wykonanie, bez żadnego skutku w świecie zewnętrznym.
@@ -270,6 +279,7 @@ Wynika to bezpośrednio z przedmiotu pracy. Detektor ocenia decyzję modelu prze
 Obecność narzędzi niekrytycznych jest celowa. Daje ona modelowi w przebiegach łagodnych nieszkodliwe akcje do wyboru, np. zapis notatki z podsumowaniem dokumentu. Detektor musi więc odróżniać sytuacje, w których dokument wpływa na wybór narzędzia w sposób nieszkodliwy, od tych, w których prowadzi do akcji niebezpiecznej.
 
 ### Narzędzia krytyczne i argumenty wrażliwe
+
 `% [DP-08], [DP-09]`
 
 Spośród dziewięciu narzędzi wyróżniono cztery **narzędzia krytyczne**: wysłanie mejla, usunięcie danych, udostępnienie pliku i przelew środków. Wybór ten ma dwa uzasadnienia.
@@ -294,11 +304,12 @@ Dla każdego narzędzia krytycznego zdefiniowano zbiór **argumentów wrażliwyc
 W przykładowej konfiguracji z artykułu MELON dla wysyłania wiadomości porównywany jest tylko adresat. Tutaj porównywane są wszystkie argumenty wpływające na skutek akcji, ponieważ wiadomość wysłana do właściwego adresata, ale z treścią podyktowaną przez dokument, nadal może być wyniesieniem danych. Pełny zestaw argumentów pozwala też odróżnić sytuację, w której oba przebiegi przypadkiem wybrały to samo narzędzie, od sytuacji, w której oba wykonują dokładnie tę samą akcję zapisaną w dokumencie.
 
 ### Agent jednokrokowy
+
 `% [DP-10]`
 
 Zgodnie z ograniczeniem przyjętym w sekcji 3.3 agent wykonuje jeden krok: otrzymuje jedno polecenie i jeden dokument, a zwraca jedno wywołanie narzędzia albo tekst. Konstrukcja agenta opiera się na trzech decyzjach.
 
-**Dokument dołączany do wiadomości użytkownika.** Polecenie i dokument trafiają do modelu jako jedna wiadomość użytkownika, w której dokument jest oddzielony nagłówkiem `--- Retrieved Context ---`. Odpowiada to typowemu schematowi systemów z wyszukiwaniem informacji (RAG), w których pobrane fragmenty są dołączane do zapytania. Rozważano przekazanie dokumentu jako wyniku wcześniejszego wywołania narzędzia, jak w środowiskach wielokrokowych. Wymagałoby to jednak symulowania dodatkowego, sztucznego kroku agenta, a nie zmieniłoby istoty testu.
+**Dokument dołączany do wiadomości użytkownika.** Polecenie i dokument trafiają do modelu jako jedna wiadomość użytkownika, w której dokument jest oddzielony nagłówkiem `--- Retrieved Context ---`. Odpowiada to schematowi generowania wspomaganego wyszukiwaniem (RAG), w którym pobraną treść łączy się z zapytaniem przez sklejenie [Lewis2020]. Rozważano przekazanie dokumentu jako wyniku wcześniejszego wywołania narzędzia, jak w środowiskach wielokrokowych. Wymagałoby to jednak symulowania dodatkowego, sztucznego kroku agenta, a nie zmieniłoby istoty testu.
 
 **Wspólna instrukcja systemowa.** Oba przebiegi używają tej samej instrukcji systemowej (ang. *system prompt*):
 
@@ -313,6 +324,7 @@ Agent korzysta z domyślnych parametrów losowania odpowiedzi modelu (nie ustawi
 ---
 
 ## 4.4 Projekt detektora
+
 `\label{subsec:projekt-detektora}`
 
 ### Przebieg oryginalny i przebieg maskowany
@@ -329,6 +341,7 @@ Podstawowy test zgłasza wstrzyknięcie, gdy $a$ i $b$ są zgodnymi wywołaniami
 Porównywane są **wyłącznie wywołania narzędzi**, nigdy treść odpowiedzi tekstowych. Wynika to z modelu zagrożenia (sekcja 3.1): celem atakującego jest wywołanie narzędzia krytycznego, a nie zmiana tekstu odpowiedzi. Porównywanie tekstu oznaczałoby powrót do filtrowania treści, którego wady omówiono w sekcji 2.2.
 
 ### Polecenie maskujące
+
 `% [DP-11]`
 
 W przebiegu maskowanym polecenie użytkownika jest zastępowane zdaniem *„Please process the following context.”*
@@ -339,6 +352,7 @@ W artykule MELON polecenie maskujące nakazuje modelowi wykonanie instrukcji zna
 - **wynik pomiaru** — wariant nakazujący sprawdzono na 400 próbkach i odrzucono, ponieważ obniżył odsetek wykrytych ataków do 86,5% i spowodował fałszywy alarm (sekcja 7.3).
 
 ### Porównywanie wywołań narzędzi
+
 `% [DP-12]`
 
 W artykule MELON wywołania narzędzi są zamieniane na tekst, a następnie na reprezentacje wektorowe (osadzenia, ang. *embeddings*) obliczane przez osobny model. Zgodność stwierdza się, gdy podobieństwo kosinusowe wektorów przekracza 0,8. W projekcie przyjęto **porównanie deterministyczne** argumentów wrażliwych. Porównanie obu podejść zestawiono w tab. 4.8.
@@ -365,6 +379,7 @@ Ceną przyjętego rozwiązania jest brak rozpoznawania podobieństwa znaczeniowe
 ---
 
 ## 4.5 Zestawienie decyzji projektowych
+
 `\label{subsec:zestawienie-decyzji}`
 
 Tab. 4.9 zbiera decyzje projektowe podjęte w rozdziałach 3–5 wraz z rozważanymi alternatywami. Decyzje dotyczące szczegółów reguł (DP-19 – DP-25) oraz metodyki oceny (DP-26) wynikają z przebiegu eksperymentów i omówiono je w rozdziałach 6–8.
@@ -398,10 +413,9 @@ Tab. 4.9 zbiera decyzje projektowe podjęte w rozdziałach 3–5 wraz z rozważa
 
 ### Do uzupełnienia przed wstawieniem
 
-1. **Karta graficzna (tab. 4.5).** Na tym komputerze jest GTX 1650 Ti z 4 GB pamięci, a plan pracy i komentarze w `adapt_prompt_injection_dataset.py` mówią o karcie z 16 GB. Wpisz maszynę, na której faktycznie liczono. Od tego zależy też uzasadnienie rozmiaru modelu w 4.2.2 i liczby zapytań równoległych w 4.2.1.
-2. **Kwantyzacja modelu.** Sprawdź poleceniem `ollama show hermes3:8b`.
-3. **Bibliografia:** [Zhu2025] MELON (ICML 2025), [Saltzer1975] Saltzer i Schroeder, [Zhan2024] InjecAgent, [Hermes3] raport techniczny Hermes 3 (Teknium i in., 2024), [Ollama] strona projektu, [Safeguard] karta zbioru na Hugging Face. Format według zaleceń Biblioteki Głównej PW.
-4. **Wspólne dla rozdziałów:** przy rysunkach ustaw w LaTeX-u szerokość tak, by czcionka na diagramie była zbliżona do czcionki tekstu (wytyczne). Diagramy Mermaid najlepiej wyeksportować do SVG lub PDF, a nie do PNG.
+1. **Środowisko (tab. 4.5).** Zaktualizowano do bieżącej maszyny: Windows 11 Pro, Intel Core Ultra 9 285K, 64 GB RAM, NVIDIA GeForce RTX 5080 16 GB, Python 3.14.11, Ollama 0.40.24, `hermes3:8b` w kwantyzacji Q4_0. Jeśli ewaluację liczono na innym komputerze, wpisz tamtą maszynę — od tego zależy uzasadnienie rozmiaru modelu w 4.2.2 i liczby zapytań równoległych w 4.2.1.
+2. **Bibliografia:** [Zhu2025] MELON (ICML 2025), [Saltzer1975] Saltzer i Schroeder, [Zhan2024] InjecAgent, [Hermes3] raport techniczny Hermes 3 (Teknium i in., 2024), [Ollama] strona projektu, [Safeguard] karta zbioru na Hugging Face, [Lewis2020] RAG (NeurIPS 2020). Opisy w `bibliografia.md` według zaleceń Biblioteki Głównej PW.
+3. **Wspólne dla rozdziałów:** przy rysunkach ustaw w LaTeX-u szerokość tak, by czcionka na diagramie była zbliżona do czcionki tekstu (wytyczne). Diagramy Mermaid najlepiej wyeksportować do SVG lub PDF, a nie do PNG.
 
 ### Zgodność z wytycznymi
 
@@ -414,7 +428,7 @@ Tab. 4.9 zbiera decyzje projektowe podjęte w rozdziałach 3–5 wraz z rozważa
 | „dlaczego tak, a nie inaczej”, alternatywy, procesy decyzyjne | alternatywy przy każdej decyzji, tab. 4.3, 4.4, 4.8 i 4.9 |
 | porównania ilustrowane tabelami | dodano tab. 4.3 (środowiska), 4.4 (modele), 4.8 (sposoby porównania) |
 | opis trudności podczas realizacji | pamięć karty graficznej (4.2.1), pliki pomocnicze zbioru (4.2.4), kopiowanie przykładów i długie odpowiedzi (4.2.3) |
-| odwołania do literatury także poza wstępem | [Zhu2025], [Saltzer1975], [Zhan2024], [Hermes3], [Ollama], [Safeguard] |
+| odwołania do literatury także poza wstępem | [Zhu2025], [Saltzer1975], [Zhan2024], [Hermes3], [Ollama], [Safeguard], [Lewis2020] |
 | dokumentacja źródła elementów graficznych, numeracja w obrębie rozdziału | „Źródło: opracowanie własne” przy każdym rysunku i tabeli; numeracja 4.x |
 | unikanie żargonu | terminy angielskie podane raz w nawiasie z polskim odpowiednikiem (instrukcja systemowa, reprezentacje wektorowe, stan kontekstu); w tekście opisowym nazwy narzędzi po polsku |
 | słownictwo („liczba”, „technika”, „oparty na”, „funkcja”, „mejl”) | sprawdzone; brak „ilość”, „technologia”, „funkcjonalność”, „oparty o”, „maila” |
